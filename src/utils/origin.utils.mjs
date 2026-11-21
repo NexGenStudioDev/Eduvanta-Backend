@@ -4,17 +4,7 @@ export const DEFAULT_FALLBACK_ORIGIN = 'https://growrichmindset.in';
 
 export const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   'https://growrichmindset.in',
-  'http://growrichmindset.in',
   'https://www.growrichmindset.in',
-  'http://www.growrichmindset.in',
-  'http://localhost:3000',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:1420',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:5174',
-  'http://127.0.0.1:1420',
   'tauri://localhost',
   'http://tauri.localhost',
   'https://tauri.localhost',
@@ -73,6 +63,13 @@ export const getAllowedOrigins = () => {
 
   const set = new Set([...DEFAULT_ALLOWED_ORIGINS]);
 
+  if ((process.env.NODE_ENV || 'development') !== 'production') {
+    [3000, 5173, 5174, 1420].forEach((port) => {
+      set.add(`http://localhost:${port}`);
+      set.add(`http://127.0.0.1:${port}`);
+    });
+  }
+
   if (rawAllowed && typeof rawAllowed === 'string') {
     rawAllowed
       .split(',')
@@ -90,7 +87,7 @@ export const getAllowedOrigins = () => {
 };
 
 /**
- * Checks if a given origin is present in the allowlist or matches trusted domain patterns.
+ * Checks whether a request origin is explicitly present in the configured allowlist.
  * @param {string} origin
  * @returns {boolean}
  */
@@ -101,39 +98,6 @@ export const isOriginAllowed = (origin) => {
 
   const allowed = getAllowedOrigins();
   if (allowed.includes(clean)) return true;
-
-  // Domain pattern matching for subdomains, ports, and hosting platforms
-  try {
-    const url = new URL(clean);
-    const hostname = url.hostname.toLowerCase();
-
-    // Match growrichmindset.in and all subdomains (www, dev, api, etc.)
-    if (
-      hostname === 'growrichmindset.in' ||
-      hostname.endsWith('.growrichmindset.in')
-    ) {
-      return true;
-    }
-
-    // Match eduvanta domains
-    if (hostname.includes('eduvanta')) {
-      return true;
-    }
-
-    // Match Cloud deploy previews (onrender.com, vercel.app, netlify.app)
-    if (
-      hostname.endsWith('.onrender.com') ||
-      hostname.endsWith('.vercel.app') ||
-      hostname.endsWith('.netlify.app')
-    ) {
-      return true;
-    }
-  } catch {
-    // Non-standard protocols (e.g. tauri://localhost)
-    if (clean.startsWith('tauri://') || clean.includes('tauri.localhost')) {
-      return true;
-    }
-  }
 
   return false;
 };

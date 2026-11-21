@@ -42,11 +42,7 @@ class Auth_Middleware {
         });
       }
 
-      const defaultEmail = (process.env.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
-      const isSuper =
-        email.toLowerCase() === defaultEmail ||
-        findRole === 'super admin' ||
-        findRole === 'super_admin';
+      const isSuper = findRole === 'super admin' || findRole === 'super_admin';
       const isAdmin = findRole === 'admin' || isSuper;
 
       if (!isAdmin) {
@@ -103,7 +99,6 @@ class Auth_Middleware {
         });
       }
 
-      const defaultEmail = (process.env.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
       let findRole = null;
       try {
         findRole = await Authentication.checkRole(email);
@@ -111,10 +106,7 @@ class Auth_Middleware {
         console.warn('SuperAdmin role check failed:', roleError.message);
       }
 
-      const isSuper =
-        email.toLowerCase() === defaultEmail ||
-        findRole === 'super admin' ||
-        findRole === 'super_admin';
+      const isSuper = findRole === 'super admin' || findRole === 'super_admin';
 
       if (!isSuper) {
         return res.status(403).json({

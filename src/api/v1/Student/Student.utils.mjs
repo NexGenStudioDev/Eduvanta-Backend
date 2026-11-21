@@ -18,7 +18,9 @@ class Student_Utils {
   };
 
   FindStudent = async (uniqueId) => {
-    const student = await Admission.findOne({ uniqueId: uniqueId });
+    const student = await Admission.findOne({ uniqueId: uniqueId }).select(
+      'uniqueId semester isAdmitted student.firstName student.lastName student.course student.email student.contactNumber student.phoneNumber'
+    );
     if (!student) {
       throw new Error('Student not found');
     }

@@ -18,8 +18,8 @@ const uploadAvatar = (req, res, next) => {
 
 router.post(
   '/v1/admin/teacher/create',
-  uploadAvatar,
   AuthMiddleware.Admin,
+  uploadAvatar,
   TeacherController.createNewTeacher
 );
 router.delete(
@@ -40,26 +40,26 @@ router.delete(
 
 router.put(
   '/v1/admin/teacher/:id/update',
-  uploadAvatar,
   AuthMiddleware.Admin,
+  uploadAvatar,
   TeacherController.updateTeacher
 );
 router.put(
   '/v1/admin/teacher/update/:id',
-  uploadAvatar,
   AuthMiddleware.Admin,
+  uploadAvatar,
   TeacherController.updateTeacher
 );
 router.put(
   '/v1/admin/teacher/:id',
-  uploadAvatar,
   AuthMiddleware.Admin,
+  uploadAvatar,
   TeacherController.updateTeacher
 );
 router.post(
   '/v1/admin/teacher/:id/update',
-  uploadAvatar,
   AuthMiddleware.Admin,
+  uploadAvatar,
   TeacherController.updateTeacher
 );
 

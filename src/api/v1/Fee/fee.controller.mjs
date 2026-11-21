@@ -2,7 +2,6 @@ import StatusCodeConstant from '../../../constant/StatusCode.constant.mjs';
 import crypto from 'crypto';
 import SendResponse from '../../../utils/SendResponse.mjs';
 import StudentConstant from '../Student/Student.constant.mjs';
-import StudentUtils from '../Student/Student.utils.mjs';
 import { Payment_Constant } from './fee.constant.mjs';
 import feeService from './fee.service.mjs';
 import feeUtils from './fee.utils.mjs';
@@ -10,6 +9,7 @@ import { UpdateFee_Validator } from './fee.validator.mjs';
 import cf from '../../../utils/cashfree.mjs';
 import Fee from './fee.model.mjs';
 import Admission from '../Admission/Admission.model.mjs';
+import Course from '../Course/course.model.mjs';
 
 const FeeController = {
   // ✅ Get student fee info by unique ID
@@ -38,56 +38,60 @@ const FeeController = {
   // ✅ Create order only once
   pay_Online: async (req, res) => {
     try {
-      const {
-        order_amount,
-        customer_id,
-        customer_name,
-        customer_phone,
-        customer_email,
-        uniqueId,
-        PaymentType,
-        discount = 0,
-      } = req.body;
+      const { order_amount, uniqueId, PaymentType } = req.body;
 
-      if (
-        !order_amount ||
-        !customer_phone ||
-        !customer_email ||
-        !uniqueId ||
-        !PaymentType
-      ) {
+      if (!uniqueId || !PaymentType) {
         throw new Error(
-          'Please provide all required fields: order_amount, customer_phone, customer_email, uniqueId, PaymentType.'
+          'Please provide a student ID and payment type.'
         );
       }
 
-      const { fee } = await feeUtils.TOTAL_FEE_PAID_BY_UNIQUE_ID(uniqueId);
-      if (!fee) throw new Error('Student fee details not found.');
+      const amount = Number(order_amount);
+      if (!Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(amount * 100)) {
+        throw new Error('Payment amount must be a valid positive INR amount.');
+      }
 
-      let find_Student = await StudentUtils.FindByStudentId(uniqueId);
+      const admission = await Admission.findOne({ uniqueId }).select(
+        'uniqueId student.firstName student.lastName student.email student.contactNumber fee course_Id'
+      );
+      const fee = admission?.fee;
+      if (!fee) throw new Error('Student fee details not found.');
+      const totalFee = Number(fee.course_Fee) || 0;
+      const alreadyPaid = Number(fee.amount_paid) || 0;
+      const due = Number.isFinite(Number(fee.amount_due))
+        ? Number(fee.amount_due)
+        : Math.max(0, totalFee - alreadyPaid);
+      if (due <= 0 || amount > due) {
+        throw new Error('Payment amount exceeds the current outstanding balance.');
+      }
+
+      const email = Array.isArray(admission.student?.email)
+        ? admission.student.email[0]
+        : admission.student?.email;
+      const phone = String(admission.student?.contactNumber || '');
+      if (!email || !phone) throw new Error('Student contact details are incomplete.');
 
       const order_id = 'ORDER_' + crypto.randomBytes(8).toString('hex');
 
       const orderRequest = {
         order_id,
-        order_amount: parseFloat(order_amount),
+        order_amount: amount,
         order_currency: 'INR',
         customer_details: {
-          customer_id,
-          customer_name,
-          customer_phone: customer_phone.toString(),
-          customer_email,
+          customer_id: String(admission._id),
+          customer_name: `${admission.student?.firstName || ''} ${admission.student?.lastName || ''}`.trim(),
+          customer_phone: phone,
+          customer_email: email,
         },
         metadata: {
           uniqueId,
-          discount,
+          discount: 0,
           paymentType: PaymentType,
         },
       };
 
       const response = await cf.PGCreateOrder(orderRequest);
       const cfData = response?.data;
-      console.log('Cashfree order creation response:', cfData);
       if (!cfData?.order_id) throw new Error('Failed to create payment order.');
 
       // uniqueId,
@@ -102,21 +106,15 @@ const FeeController = {
 
       await feeService.createFee({
         uniqueId,
-        studentId: find_Student._id,
-        Paid_amount: order_amount,
-        totalFee: fee.course_Fee,
-        dueFee: fee.course_Fee,
+        studentId: admission._id,
+        amountPaid: amount,
+        totalFee,
+        dueFee: due - amount,
         PaymentType,
         PaymentId: cfData.order_id,
         status: 'Pending',
         paymentMethod: 'N/A',
       });
-
-      const hashString = `${cfData.order_id}${cfData.order_amount}${process.env.CASHFREE_CLIENT_SECRET}`;
-      const hash_Response = crypto
-        .createHash('sha256')
-        .update(hashString)
-        .digest('hex');
 
       SendResponse.success(
         res,
@@ -127,7 +125,6 @@ const FeeController = {
           order_id: cfData.order_id,
           order_status: 'Pending',
           payment_method: 'N/A',
-          hash: hash_Response,
         }
       );
     } catch (error) {
@@ -149,8 +146,25 @@ const FeeController = {
       const { uniqueId } = req.query;
       if (!uniqueId) throw new Error(Payment_Constant.UNIQE_ID_NOT_FOUND);
 
-      const Student_Info = await StudentUtils.FindByStudentId(uniqueId);
-      if (!Student_Info) throw new Error(StudentConstant.STUDENT_NOT_FOUND);
+      const studentInfo = await Admission.findOne({ uniqueId }).select(
+        'uniqueId student.firstName student.lastName fee course_Id semester'
+      );
+      if (!studentInfo) throw new Error(StudentConstant.STUDENT_NOT_FOUND);
+      const course = studentInfo.course_Id
+        ? await Course.findById(studentInfo.course_Id)
+            .select('courseName courseDuration courseDescription')
+            .lean()
+        : null;
+      const Student_Info = {
+        uniqueId: studentInfo.uniqueId,
+        student: {
+          firstName: studentInfo.student?.firstName,
+          lastName: studentInfo.student?.lastName,
+        },
+        fee: studentInfo.fee,
+        course,
+        semester: studentInfo.semester,
+      };
 
       SendResponse.success(
         res,
@@ -315,8 +329,20 @@ const FeeController = {
         throw new Error('Student not found');
       }
 
-      const currentPaid = foundStudent?.fee?.amount_paid || 0;
-      const currentDue = foundStudent?.fee?.amount_due;
+      const currentPaid = Number(foundStudent?.fee?.amount_paid) || 0;
+      const totalFee = Number(foundStudent?.fee?.course_Fee) || 0;
+      const currentDue = Number.isFinite(Number(foundStudent?.fee?.amount_due))
+        ? Number(foundStudent.fee.amount_due)
+        : Math.max(0, totalFee - currentPaid);
+      const paidAmount = Number(existingFee.amountPaid);
+      if (
+        !Number.isFinite(paidAmount) ||
+        paidAmount <= 0 ||
+        paidAmount > currentDue ||
+        Number(data?.order_amount) !== paidAmount
+      ) {
+        throw new Error('Payment amount does not match the outstanding balance.');
+      }
 
       // Update Admission record if payment is successful
       if (paymentStatus === 'Completed') {
@@ -325,9 +351,9 @@ const FeeController = {
           {
             status: paymentStatus,
             paymentMethod: 'Online Transfer',
-            amountPaid: data?.order_amount || 0,
-            dueFee: currentDue - (data?.order_amount || 0),
-            totalFee: foundStudent.fee.course_Fee,
+            amountPaid: paidAmount,
+            dueFee: currentDue - paidAmount,
+            totalFee,
           },
           { new: true }
         );
@@ -340,9 +366,8 @@ const FeeController = {
           { uniqueId },
           {
             $set: {
-              'fee.amount_paid':
-                Number(currentPaid) + Number(data?.order_amount),
-              'fee.amount_due': Number(currentDue) - Number(data?.order_amount),
+              'fee.amount_paid': currentPaid + paidAmount,
+              'fee.amount_due': currentDue - paidAmount,
             },
           },
           { new: true, runValidators: true }

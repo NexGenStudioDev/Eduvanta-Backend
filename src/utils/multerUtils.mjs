@@ -1,5 +1,4 @@
 import multer from 'multer';
-import path from 'path';
 import crypto from 'node:crypto';
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -8,11 +7,21 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]);
+
+const SAFE_EXTENSIONS = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+};
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -23,8 +32,7 @@ const storage = multer.diskStorage({
       if (error) {
         return cb(error);
       }
-      const uniqueSuffix =
-        buffer.toString('hex') + path.extname(file.originalname);
+      const uniqueSuffix = buffer.toString('hex') + SAFE_EXTENSIONS[file.mimetype];
       cb(null, uniqueSuffix);
     });
   },
@@ -36,7 +44,7 @@ const fileFilter = (req, file, cb) => {
   } else {
     cb(
       new Error(
-        `Unsupported file type: ${file.mimetype}. Allowed types: JPEG, PNG, WEBP, GIF, SVG, PDF, DOC, DOCX.`
+        `Unsupported file type: ${file.mimetype}. Allowed types: JPEG, PNG, WEBP, GIF, PDF, DOC, DOCX.`
       ),
       false
     );

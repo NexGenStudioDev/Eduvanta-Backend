@@ -18,33 +18,33 @@ const uploadCourseThumb = (req, res, next) => {
 
 router.post(
   '/v1/admin/course/create',
-  uploadCourseThumb,
   AuthMiddleware.Admin,
+  uploadCourseThumb,
   courseController.createCourse
 );
 
 router.put(
   '/v1/admin/course/:id/update',
-  uploadCourseThumb,
   AuthMiddleware.Admin,
+  uploadCourseThumb,
   courseController.updateCourse
 );
 router.put(
   '/v1/admin/course/update/:id',
-  uploadCourseThumb,
   AuthMiddleware.Admin,
+  uploadCourseThumb,
   courseController.updateCourse
 );
 router.put(
   '/v1/admin/course/:id',
-  uploadCourseThumb,
   AuthMiddleware.Admin,
+  uploadCourseThumb,
   courseController.updateCourse
 );
 router.post(
   '/v1/admin/course/:id/update',
-  uploadCourseThumb,
   AuthMiddleware.Admin,
+  uploadCourseThumb,
   courseController.updateCourse
 );
 

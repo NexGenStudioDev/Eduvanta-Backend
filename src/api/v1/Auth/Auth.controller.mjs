@@ -14,6 +14,16 @@ import {
 } from './Auth.validator.mjs';
 
 class AuthController {
+  Logout(req, res) {
+    res.clearCookie('token', {
+      httpOnly: true,
+      secure: envConstant.NODE_ENV === 'production',
+      sameSite: envConstant.NODE_ENV === 'production' ? 'None' : 'Lax',
+      path: '/',
+    });
+    return res.status(200).json({ status: true, message: 'Signed out successfully' });
+  }
+
   async SignUP_Admin(req, res) {
     try {
       const { name, email, password } = req.body;
@@ -46,40 +56,36 @@ class AuthController {
       const { email, password } = validateLogin(req.body);
       const cleanEmail = email.toLowerCase().trim();
 
-      const expectedAdminEmail = (envConstant.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
-      const expectedAdminPassword = envConstant.ADMIN_PASSWORD || 'Admin@123';
+      const expectedAdminEmail = (envConstant.ADMIN_EMAIL || '').toLowerCase();
+      const bootstrapPassword = envConstant.ADMIN_PASSWORD || '';
 
       let Find_User = await AuthenticationSchema.findOne({ email: cleanEmail });
 
-      // Auto-provision default super admin if not found in database
-      if (!Find_User && cleanEmail === expectedAdminEmail && password === expectedAdminPassword) {
-        try {
-          const hashedPassword = await bcrypt.hash(expectedAdminPassword, 10);
-          Find_User = await AuthenticationSchema.create({
-            name: 'Prof. R. K. Sharma',
-            email: expectedAdminEmail,
-            password: hashedPassword,
-            role: 'super admin',
-            provider_Name: 'Chief Administrative Officer',
-            email_verified: true,
-            isActive: true,
-          });
-        } catch {
-          Find_User = {
-            _id: '6740b2f5a8c43d9124a87211',
-            name: 'Prof. R. K. Sharma',
-            email: expectedAdminEmail,
-            role: 'super admin',
-            provider_Name: 'Chief Administrative Officer',
-            email_verified: true,
-            isActive: true,
-            picture: '/api/images/Student_Avtar.webp',
-          };
-        }
+      // Optional one-time root bootstrap. Both credentials must be explicitly
+      // configured; there is no built-in account or password fallback.
+      if (
+        !Find_User &&
+        expectedAdminEmail &&
+        bootstrapPassword.length >= 12 &&
+        cleanEmail === expectedAdminEmail &&
+        password === bootstrapPassword
+      ) {
+        Find_User = await AuthenticationSchema.create({
+          name: cleanEmail.split('@')[0],
+          email: cleanEmail,
+          password: await bcrypt.hash(bootstrapPassword, 12),
+          role: 'super admin',
+          provider_Name: 'System Administrator',
+          email_verified: true,
+          isActive: true,
+        });
       }
 
       if (!Find_User) {
-        return res.status(400).json({ message: 'User account not found' });
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+      if (Find_User.isActive === false) {
+        return res.status(403).json({ message: 'This account is inactive' });
       }
 
       // Password comparison
@@ -92,30 +98,13 @@ class AuthController {
         }
       }
 
-      // Super admin fallback if matching expected credentials
-      if (!ComparePassword && cleanEmail === expectedAdminEmail && password === expectedAdminPassword) {
-        ComparePassword = true;
-        // Auto-heal password hash in database
-        try {
-          if (Find_User.save) {
-            Find_User.password = await bcrypt.hash(expectedAdminPassword, 10);
-            Find_User.role = 'super admin';
-            await Find_User.save();
-          }
-        } catch {
-          // ignore save error
-        }
-      }
-
       if (!ComparePassword) {
-        return res.status(400).json({ message: 'Invalid Password' });
+        return res.status(401).json({ message: 'Invalid email or password' });
       }
 
-      // Root admin is strictly super admin; otherwise use user's configured role
-      const isRoot = cleanEmail === expectedAdminEmail;
-      let effectiveRole = isRoot
+      const effectiveRole = Find_User.role === 'super_admin'
         ? 'super admin'
-        : (Find_User.role === 'super_admin' ? 'super admin' : Find_User.role || 'admin');
+        : Find_User.role;
 
       // Keep role synced in DB if needed
       if (Find_User.save && Find_User.role !== effectiveRole) {
@@ -125,6 +114,9 @@ class AuthController {
 
       // Generate JWT token
       const secret = envConstant.JWT_SECRET || process.env.JWT_SECRET;
+      if (!secret) {
+        return res.status(503).json({ message: 'Authentication is not configured' });
+      }
       const token = jwt.sign(
         { email: cleanEmail, role: effectiveRole },
         secret,

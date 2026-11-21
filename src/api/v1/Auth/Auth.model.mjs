@@ -46,7 +46,7 @@ const AuthenticationSchema = new Schema(
     role: {
       type: String,
       required: true,
-      enum: ['student', 'teacher', 'admin', 'super_admin'],
+      enum: ['student', 'teacher', 'admin', 'super_admin', 'super admin'],
       default: 'student',
     },
   },
@@ -67,6 +67,7 @@ AuthenticationSchema.methods.hashEmail = async function (email) {
   try {
     if (email) {
       const secret = envConstant.JWT_SECRET || process.env.JWT_SECRET;
+      if (!secret) throw new Error('JWT_SECRET is required to issue authentication tokens');
       const JwtEmail = jwt.sign(
         { email: email, role: this.role || 'admin' },
         secret,
@@ -97,25 +98,11 @@ AuthenticationSchema.methods.comparePassword = async function (password, hash) {
 };
 
 AuthenticationSchema.statics.checkRole = async function (email) {
-  const defaultEmail = (process.env.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
   const cleanEmail = (email || '').toLowerCase().trim();
-
-  if (cleanEmail === defaultEmail) {
-    return 'super admin';
-  }
-
-  try {
-    const user = await this.findOne({ email: cleanEmail });
-    if (!user) {
-      throw new Error('User not found');
-    }
-    return user.role;
-  } catch (error) {
-    if (cleanEmail === defaultEmail) {
-      return 'super admin';
-    }
-    throw new Error(`Error checking user role: ${error.message}`);
-  }
+  const user = await this.findOne({ email: cleanEmail });
+  if (!user) throw new Error('User not found');
+  if (user.isActive === false) throw new Error('User account is inactive');
+  return user.role;
 };
 
 const Authentication = model('Authentication', AuthenticationSchema);

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import TestimonialController from './Testimonial.controller.mjs';
 import upload from '../../../utils/multerUtils.mjs';
+import AuthMiddleware from '../../../middleware/Auth.middleware.mjs';
 const routes = Router();
 
 routes.get(
@@ -14,6 +15,7 @@ routes.post(
 );
 routes.delete(
   '/v1/deleteTestimonial/:id',
+  AuthMiddleware.Admin,
   TestimonialController.Delete_Testimonial_Controller
 );
 

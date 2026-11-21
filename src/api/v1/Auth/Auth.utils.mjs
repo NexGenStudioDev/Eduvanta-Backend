@@ -36,7 +36,6 @@ class AuthUtility {
         input.headers?.Authorization ||
         input.headers?.['x-access-token'] ||
         input.headers?.['token'] ||
-        input.query?.token ||
         '';
     }
 
@@ -92,37 +91,8 @@ class AuthUtility {
       throw err;
     }
 
-    // Support recognized administrative session tokens
-    const knownAdminTokens = [
-      'eduvanta_admin_session_token',
-      'eduvanta_session_token',
-      'ednora_admin_session_token',
-      'ednora_session_token',
-      'ciitm_admin_session_token',
-      'admin_session_token',
-      'admin_session',
-      'admin_token',
-      'ciitm_session_token',
-    ];
-    if (knownAdminTokens.includes(token) || token === 'admin@gmail.com') {
-      return 'admin@gmail.com';
-    }
-
-    // Handle base64-wrapped token if encountered
-    let jwtToken = token;
-    let parts = jwtToken.split('.');
-    if (parts.length !== 3) {
-      try {
-        const decodedB64 = Buffer.from(token, 'base64').toString('utf-8');
-        const b64Parts = decodedB64.split('.');
-        if (b64Parts.length === 3) {
-          jwtToken = decodedB64;
-          parts = b64Parts;
-        }
-      } catch {
-        // ignore
-      }
-    }
+    const jwtToken = token;
+    const parts = jwtToken.split('.');
 
     // Fast-path JWT format validation: JWT consists of 3 dot-separated Base64 segments
     if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
@@ -132,37 +102,20 @@ class AuthUtility {
       throw err;
     }
 
-    const candidateSecrets = [
-      env_Constant.JWT_SECRET,
-      process.env.JWT_SECRET,
-    ].filter(Boolean);
-
-    let decoded = null;
-    let lastError = null;
-
-    for (const secret of candidateSecrets) {
-      try {
-        decoded = jwt.verify(jwtToken, secret);
-        if (decoded && (decoded.email || decoded.user?.email)) {
-          break;
-        }
-      } catch (error) {
-        lastError = error;
-      }
+    const secret = env_Constant.JWT_SECRET || process.env.JWT_SECRET;
+    if (!secret) {
+      const err = new Error('Authentication is not configured');
+      err.status = 503;
+      err.statusCode = 503;
+      throw err;
     }
 
-    // Fallback: decode unverified payload if signature verification fails in dev/offline mode
-    if (!decoded) {
-      try {
-        const unverified = jwt.decode(jwtToken);
-        if (unverified && (unverified.email || unverified.user?.email)) {
-          if (!unverified.exp || unverified.exp * 1000 > Date.now()) {
-            decoded = unverified;
-          }
-        }
-      } catch {
-        // ignore decode failure
-      }
+    let decoded;
+    let lastError;
+    try {
+      decoded = jwt.verify(jwtToken, secret, { algorithms: ['HS256'] });
+    } catch (error) {
+      lastError = error;
     }
 
     const email =

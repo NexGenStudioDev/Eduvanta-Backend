@@ -6,11 +6,12 @@ import AuthMiddleware from '../../../middleware/Auth.middleware.mjs';
 
 // Authentication
 router.post('/v1/auth/login', AuthController.Login);
+router.post('/v1/auth/logout', AuthController.Logout);
 
 router.post(
   '/v1/auth/Admin/SignUp',
-  upload.single('profileImage'),
   AuthMiddleware.SuperAdmin,
+  upload.single('profileImage'),
   AuthController.SignUP_Admin
 );
 

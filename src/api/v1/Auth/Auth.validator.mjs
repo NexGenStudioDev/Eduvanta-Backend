@@ -50,9 +50,7 @@ export const createAdminSchema = z.object({
   password: z
     .string()
     .trim()
-    .min(6, 'Password must be at least 6 characters long')
-    .optional()
-    .default('Admin@123'),
+    .min(12, 'Password must be at least 12 characters long'),
   role: z
     .string()
     .trim()

@@ -67,7 +67,7 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
@@ -79,23 +79,70 @@ const authLimiter = rateLimit({
   },
 });
 
-app.use(helmet({ crossOriginResourcePolicy: false, contentSecurityPolicy: false }));
+const publicSubmissionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    status: false,
+    statusCode: 429,
+    message: 'Too many submissions. Please try again later.',
+    error: true,
+  },
+});
+
+const studentLookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    status: false,
+    statusCode: 429,
+    message: 'Too many student lookups. Please try again later.',
+    error: true,
+  },
+});
+
+app.disable('x-powered-by');
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use('/api', generalLimiter);
 app.use('/api/v1/auth/login', authLimiter);
 app.use('/api/v1/validate/password', authLimiter);
 app.use('/api/v1/forget-password', authLimiter);
-
-app.use((req, res, next) => {
-  console.log('METHOD :', req.method);
-  console.log('URL :', req.url);
-  console.log('ORIGIN :', req.headers.origin);
-  next();
-});
+app.use('/api/v1/online/admission', publicSubmissionLimiter);
+app.use('/api/v1/contact/create', publicSubmissionLimiter);
+app.use('/api/v1/createTestimonial', publicSubmissionLimiter);
+app.use('/api/v1/Student/FeeInfoByStudent', studentLookupLimiter);
+app.use('/api/v1/Student/FindByUniqueId', studentLookupLimiter);
+app.use('/api/v1/status/find', studentLookupLimiter);
+app.use('/api/v1/Student/validate', studentLookupLimiter);
 
 app.use(express.json({ limit: '16kb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '16kb' }));
 app.use(bodyParser.json());
 app.use(cookieParser());
+
+// The HttpOnly auth cookie is sent automatically by browsers. Require an
+// allow-listed Origin on state-changing cookie-authenticated requests to
+// prevent cross-site form submissions from using that cookie.
+app.use((req, res, next) => {
+  const mutatingMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+  if (!mutatingMethod || !req.cookies?.token) return next();
+
+  if (!req.headers.origin || !isOriginAllowed(req.headers.origin)) {
+    return res.status(403).json({
+      status: false,
+      statusCode: 403,
+      message: 'Request origin is not allowed.',
+      error: true,
+    });
+  }
+  return next();
+});
 
 app.use(
   '/api',
@@ -149,7 +196,7 @@ app.use((err, req, res, next) => {
 // Global catch-all error handler: converts any uncaught exceptions into clean JSON envelopes
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error('[Global Error]', err.name || 'Error', ':', err.message);
+    console.error('[Global Error]', err.name || 'Error', ':', err.message);
 
   if (
     err.name === 'JsonWebTokenError' ||
@@ -177,10 +224,14 @@ app.use((err, req, res, next) => {
   }
 
   const statusCode = err.status || err.statusCode || 500;
+  const message =
+    statusCode >= 500 && process.env.NODE_ENV === 'production'
+      ? 'An unexpected error occurred.'
+      : err.message || 'An unexpected error occurred';
   return res.status(statusCode).json({
     status: false,
     statusCode: statusCode,
-    message: err.message || 'An unexpected error occurred',
+    message,
     error: true,
   });
 });

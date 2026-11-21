@@ -13,6 +13,7 @@ router.put(
 
 router.post(
   '/v1/send-status-test-email',
+  AuthMiddleware.Admin,
   StatusController.send_StatusTest_Email
 );
 

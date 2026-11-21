@@ -7,7 +7,15 @@ let Env_Validator = Joi.object({
   GEMINI_API_KEY: Joi.string().optional(),
   SESSION_SECRET: Joi.string().min(8).optional(),
   GOOGLE_CLIENT_ID: Joi.string().optional(),
-  JWT_SECRET: Joi.string().min(8).optional(),
+  JWT_SECRET: Joi.string()
+    .min(32)
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.required(),
+      otherwise: Joi.optional(),
+    }),
+  ADMIN_EMAIL: Joi.string().email().optional(),
+  ADMIN_PASSWORD: Joi.string().min(12).optional(),
   GOOGLE_CLIENT_SECRET: Joi.string().optional(),
   GMAIL_User: Joi.string().email().optional(),
   GMAIL_Password: Joi.string().min(8).optional(),
@@ -29,6 +37,8 @@ async function validateEnv() {
     SESSION_SECRET: process.env.SESSION_SECRET,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     JWT_SECRET: process.env.JWT_SECRET,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     GMAIL_User: process.env.GMAIL_User,
     GMAIL_Password: process.env.GMAIL_Password,

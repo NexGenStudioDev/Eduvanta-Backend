@@ -74,7 +74,10 @@ class AuthService {
       const normalizedRole =
         rawRole === 'super admin' || rawRole === 'super_admin' ? 'super admin' : 'admin';
 
-      const adminPassword = password && password.trim() ? password.trim() : 'Admin@123';
+      if (!password || password.trim().length < 12) {
+        throw new Error('Administrator password must be at least 12 characters long');
+      }
+      const adminPassword = password.trim();
       const HashPassword = await bcrypt.hash(adminPassword, 10);
       const adminName = name && name.trim() ? name.trim() : cleanEmail.split('@')[0];
 
@@ -116,8 +119,6 @@ class AuthService {
 
   async getAllAdmins() {
     try {
-      const defaultEmail = (envConstant.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
-
       const adminsFromDb = await AuthenticationSchema.find(
         { role: { $in: ['admin', 'super admin', 'super_admin'] } },
         '-password'
@@ -125,23 +126,11 @@ class AuthService {
 
       const adminMap = new Map();
 
-      // Ensure root super admin is always in directory
-      adminMap.set(defaultEmail, {
-        _id: 'root-admin',
-        name: 'Super Administrator',
-        email: defaultEmail,
-        role: 'super admin',
-        designation: 'Chief Administrative Officer',
-        isActive: true,
-        createdAt: new Date('2025-01-01'),
-      });
-
       for (const a of adminsFromDb) {
         if (a?.email) {
           const emailKey = a.email.toLowerCase();
-          const isRoot = emailKey === defaultEmail;
           const normRole =
-            isRoot || a.role === 'super admin' || a.role === 'super_admin'
+            a.role === 'super admin' || a.role === 'super_admin'
               ? 'super admin'
               : 'admin';
 
@@ -169,7 +158,7 @@ class AuthService {
 
   async updateAdmin(identifier, data) {
     try {
-      const defaultEmail = (envConstant.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
+      const defaultEmail = (envConstant.ADMIN_EMAIL || '').toLowerCase();
       const target = (identifier || '').toString().trim().toLowerCase();
 
       const isObjectId = Boolean(identifier && identifier.match(/^[0-9a-fA-F]{24}$/));
@@ -235,7 +224,7 @@ class AuthService {
 
   async deleteAdmin(identifier) {
     try {
-      const defaultEmail = (envConstant.ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
+      const defaultEmail = (envConstant.ADMIN_EMAIL || '').toLowerCase();
       const target = (identifier || '').toString().trim().toLowerCase();
 
       if (target === defaultEmail || target === 'root-admin') {

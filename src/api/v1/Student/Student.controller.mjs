@@ -48,12 +48,28 @@ class Student_Controller {
       const { uniqueId } = req.query;
 
       let findStudentById = await StudentUtils.FindStudent(uniqueId);
+      const safeStudent = findStudentById.toObject();
+      const maskEmail = (value) => {
+        const email = Array.isArray(value) ? value[0] : value;
+        if (typeof email !== 'string' || !email.includes('@')) return undefined;
+        const [local, domain] = email.split('@');
+        return `${local.slice(0, 1)}***@${domain}`;
+      };
+      if (safeStudent.student?.email) {
+        safeStudent.student.email = [maskEmail(safeStudent.student.email)];
+      }
+      const phone = safeStudent.student?.contactNumber || safeStudent.student?.phoneNumber;
+      if (phone) {
+        const phoneText = String(phone);
+        safeStudent.student.contactNumber = `******${phoneText.slice(-4)}`;
+        safeStudent.student.phoneNumber = safeStudent.student.contactNumber;
+      }
 
       SendResponse.success(
         res,
         StatusCodeConstant.SUCCESS,
         StudentConstant.STUDENT_FOUND,
-        findStudentById
+        safeStudent
       );
     } catch (error) {
       SendResponse.error(

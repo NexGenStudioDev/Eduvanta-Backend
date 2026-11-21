@@ -6,7 +6,7 @@ import feeUtils from '../Fee/fee.utils.mjs';
 import ImageUtils from '../Image/Image.utils.mjs';
 
 // This function will handle the logic of fetching the dashboard data
-let find_DashBoard_Data = async (io, socket) => {
+let find_DashBoard_Data = async (socket) => {
   try {
     // Fetch the number of contacts
     let NUMBER_OF_CONTACT = await ContactUtils.FIND_NUMBER_OF_CONTACT();
@@ -57,7 +57,7 @@ let find_DashBoard_Data = async (io, socket) => {
     ];
 
     // Emit the data back to the client that requested it
-    io.emit('DashBoard_Data', {
+    socket.emit('DashBoard_Data', {
       status: true,
       message: 'Data Found',
       DashBoard_Data,
@@ -74,7 +74,12 @@ let DashBoard_Socket = (io, socket) => {
   // Listen for the 'Request_DashBoard_Data' event from the client
 
   socket.on('Request_DashBoard_Data', async () => {
-    await find_DashBoard_Data(io, socket); // Call the function to fetch data and send it back to the client
+    const role = socket.data.user?.role;
+    if (!['admin', 'super admin', 'super_admin'].includes(role)) {
+      socket.emit('DashBoard_Data_Error', { message: 'Administrator access required.' });
+      return;
+    }
+    await find_DashBoard_Data(socket);
   });
 };
 
