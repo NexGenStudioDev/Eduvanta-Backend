@@ -10,6 +10,7 @@ import cf from '../../../utils/cashfree.mjs';
 import Fee from './fee.model.mjs';
 import Admission from '../Admission/Admission.model.mjs';
 import Course from '../Course/course.model.mjs';
+import EmailService from '../Email/Email.service.mjs';
 
 const FeeController = {
   // ✅ Get student fee info by unique ID
@@ -372,6 +373,24 @@ const FeeController = {
           },
           { new: true, runValidators: true }
         );
+
+        const studentEmail = Array.isArray(foundStudent.student?.email)
+          ? foundStudent.student.email[0]
+          : foundStudent.student?.email;
+        if (studentEmail) {
+          try {
+            await EmailService.sendPaymentConfirmation({
+              studentName: `${foundStudent.student?.firstName || ''} ${foundStudent.student?.lastName || ''}`.trim() || 'Student',
+              studentId: uniqueId,
+              paymentId: order_id,
+              totalAmountDue: totalFee,
+              amountPaid: paidAmount,
+              email: studentEmail,
+            });
+          } catch (emailError) {
+            console.warn('[Payment] Payment confirmed, but receipt email failed:', emailError.message);
+          }
+        }
       }
 
       SendResponse.success(

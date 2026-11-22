@@ -1,6 +1,19 @@
 import { createTransport } from '../../utils/SendMail.js';
-import dotenv from 'dotenv';
-dotenv.config();
+import envConstant from '../../constant/env.constant.mjs';
+
+const escapeHtml = value =>
+  String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\u0027': '&#39;',
+  })[character]);
+
+const formatAmount = value =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(
+    Number(value) || 0,
+  );
 
 const Payment_Confirmation_Template = async ({
   studentName,
@@ -10,56 +23,20 @@ const Payment_Confirmation_Template = async ({
   amountPaid,
   email,
 }) => {
-  let sendMail = await createTransport().sendMail({
-    from: `"MERN Coding School" <${process.env.GMAIL_User}>`,
-    to: `${studentName} <${email}>`,
-    subject: 'Payment Confirmation - MERN Coding School',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
-        <div style="text-align: center; margin-bottom: 30px;">
-          <img src="http://res.cloudinary.com/dpnc8ddpf/image/upload/v1733037028/japasey8rxmxes20zkrm.jpg" alt="School Logo" style="width: 100px; height: 100px; border-radius: 50%;">
-          <h2 style="color: #333; margin-top: 10px;">Payment Confirmation</h2>
-        </div>
+  const safeName = escapeHtml(studentName);
+  const safeStudentId = escapeHtml(studentId);
+  const safePaymentId = escapeHtml(paymentId);
+  const amountDue = formatAmount(totalAmountDue);
+  const paid = formatAmount(amountPaid);
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment receipt | Eduvanta</title></head><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f1f5f9"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden"><tr><td style="padding:28px 32px;background:#10243f;color:#fff"><div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#9de8ee;font-weight:bold">Eduvanta</div><h1 style="font-size:24px;margin:12px 0 0">Payment received</h1></td></tr><tr><td style="padding:32px"><p style="font-size:16px;line-height:1.6;margin:0 0 12px">Hello ${safeName},</p><p style="font-size:14px;line-height:1.7;color:#526174;margin:0 0 24px">We have recorded your payment. Keep this message for your records.</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px"><tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Payment reference</td><td style="padding:13px 16px;text-align:right;font-weight:bold;border-bottom:1px solid #e2e8f0">${safePaymentId}</td></tr><tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Student ID</td><td style="padding:13px 16px;text-align:right;font-weight:bold;border-bottom:1px solid #e2e8f0">${safeStudentId}</td></tr><tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Amount paid</td><td style="padding:13px 16px;text-align:right;font-weight:bold;color:#087e68;border-bottom:1px solid #e2e8f0">${paid}</td></tr><tr><td style="padding:13px 16px;color:#64748b">Total amount due</td><td style="padding:13px 16px;text-align:right;font-weight:bold">${amountDue}</td></tr></table><p style="font-size:13px;line-height:1.7;color:#64748b;margin:24px 0 0">For help with this transaction, contact the Eduvanta admissions office and include your payment reference.</p></td></tr><tr><td style="padding:20px 32px;background:#f8fafc;color:#7b8798;font-size:12px">© ${new Date().getFullYear()} Eduvanta · This is an automated receipt.</td></tr></table></td></tr></table></body></html>`;
 
-        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 5px; margin-bottom: 20px;">
-          <p style="color: #666; font-size: 16px; margin-bottom: 15px;">Dear ${studentName},</p>
-          <p style="color: #666; font-size: 16px; margin-bottom: 15px;">We are pleased to confirm that we have received your payment. Here are the details of your transaction:</p>
-        </div>
-
-        <div style="margin-bottom: 20px;">
-          <table style="width: 100%; border-collapse: collapse;">
-            <tr>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;"><strong>Payment ID:</strong></td>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;">${paymentId}</td>
-            </tr>
-            <tr>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;"><strong>Student ID:</strong></td>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;">${studentId}</td>
-            </tr>
-            <tr>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;"><strong>Total Amount Due:</strong></td>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;">₹${totalAmountDue}</td>
-            </tr>
-            <tr>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;"><strong>Amount Paid:</strong></td>
-              <td style="padding: 10px; border-bottom: 1px solid #e0e0e0;">₹${amountPaid}</td>
-            </tr>
-          </table>
-        </div>
-
-        <div style="background-color: #f0f8ff; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
-          <p style="color: #333; font-size: 14px; margin: 0;">Please keep this email for your records. If you have any questions about your payment, please contact our support team.</p>
-        </div>
-
-        <div style="text-align: center; color: #666; font-size: 14px; margin-top: 30px;">
-          <p>Thank you for choosing MERN Coding School!</p>
-          <p>Best regards,<br>MERN Coding School Team</p>
-        </div>
-      </div>
-    `,
+  return createTransport().sendMail({
+    from: `"Eduvanta" <${envConstant.GMAIL_User}>`,
+    to: email,
+    subject: 'Payment receipt | Eduvanta',
+    text: `Hello ${studentName}, we recorded payment ${paymentId} for ${formatAmount(amountPaid)}. Student ID: ${studentId}. Total amount due: ${formatAmount(totalAmountDue)}.`,
+    html,
   });
-
-  return sendMail;
 };
 
 export default Payment_Confirmation_Template;

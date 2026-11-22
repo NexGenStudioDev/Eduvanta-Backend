@@ -1,94 +1,28 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Admission Approved - Eduvanta</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        background: #f7f7f7;
-        margin: 0;
-        padding: 0;
-      }
-      .container {
-        background: #fff;
-        max-width: 600px;
-        margin: 40px auto;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
-        padding: 32px;
-      }
-      .header {
-        background: #003366;
-        color: #fff;
-        padding: 16px 0;
-        border-radius: 8px 8px 0 0;
-        text-align: center;
-      }
-      .content {
-        padding: 24px 0;
-      }
-      .footer {
-        color: #888;
-        font-size: 13px;
-        text-align: center;
-        margin-top: 32px;
-      }
-      .highlight {
-        color: #003366;
-        font-weight: bold;
-      }
-      .student-photo {
-        display: block;
-        margin: 0 auto 16px auto;
-        border-radius: 50%;
-        width: 100px;
-        height: 100px;
-        object-fit: cover;
-        border: 2px solid #003366;
-      }
-      .info-list {
-        list-style: none;
-        padding: 0;
-      }
-      .info-list li {
-        margin-bottom: 8px;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admission decision | Eduvanta</title>
   </head>
-  <body>
-    <div class="container">
-      <div class="header">
-        <h2>Eduvanta</h2>
-      </div>
-      <div class="content">
-        <img
-          src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fcdn.pixabay.com%2Fphoto%2F2023%2F07%2F15%2F01%2F50%2Fstudent-8127943_960_720.jpg&f=1&nofb=1&ipt=6e044ccfe67fa9d3e25228558919fa2c50c40af053adad6cb2637cb9b15a178b"
-          alt="Student Photo"
-          class="student-photo"
-        />
-        <p>Dear <span class="highlight">{{studentName}}</span>,</p>
-        <p>
-          Congratulations! Your admission status is
-          <span class="highlight">Approved</span>.
-        </p>
-        <p>You are now a valued member of the Eduvanta family!</p>
-        <ul class="info-list">
-          <li><b>Email:</b> {{studentEmail}}</li>
-          <li><b>Password:</b> {{studentPassword}}</li>
-        </ul>
-        <p>
-          If you wish to update any of your details, please log in to your
-          student portal using the credentials above.
-        </p>
-        <p>
-          We look forward to supporting you throughout your academic journey.
-        </p>
-        <p>Best regards,<br />Eduvanta Admissions Team</p>
-      </div>
-      <div class="footer">
-        &copy; {{year}} Eduvanta. All rights reserved.
-      </div>
-    </div>
+  <body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f1f5f9">
+      <tr><td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden">
+          <tr><td style="padding:28px 32px;background:#10243f;color:#fff">
+            <div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#9de8ee;font-weight:bold">Eduvanta</div>
+            <h1 style="font-size:24px;margin:12px 0 0">Your admission is approved</h1>
+          </td></tr>
+          <tr><td style="padding:32px">
+            <p style="font-size:16px;line-height:1.6;margin:0 0 12px">Hello {{studentName}},</p>
+            <p style="font-size:14px;line-height:1.7;color:#526174;margin:0 0 20px">Congratulations. Your admission has been approved. Use the email address below to sign in. For account security, no password is included in this email.</p>
+            <div style="padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:14px"><strong>Account email</strong><br />{{studentEmail}}</div>
+            <p style="font-size:14px;line-height:1.7;color:#526174;margin:20px 0 0">Set your password with “Forgot password” on the sign-in page. Your one-time verification code will be sent to this address.</p>
+            <a href="https://ednora-web.vercel.app/login" style="display:inline-block;margin-top:20px;padding:12px 18px;background:#0e7490;color:#fff;border-radius:9px;font-size:14px;font-weight:bold;text-decoration:none">Open student sign in</a>
+          </td></tr>
+          <tr><td style="padding:20px 32px;background:#f8fafc;color:#7b8798;font-size:12px">© {{year}} Eduvanta · Admissions team</td></tr>
+        </table>
+      </td></tr>
+    </table>
   </body>
 </html>

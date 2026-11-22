@@ -13,7 +13,8 @@ class Testimonial_Utils {
 
   FIND_ALL_Testimonials = async () => {
     try {
-      let testimonials = await Testimonial.find();
+      // Public stories do not need the submitter's private email address.
+      let testimonials = await Testimonial.find().select('-email');
 
       return testimonials;
     } catch (error) {

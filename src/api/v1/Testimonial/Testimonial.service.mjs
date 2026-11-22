@@ -4,14 +4,16 @@ import Testimonial from './Testimonial.model.mjs';
 class Testimonial_Service {
   Create_Testimonial = async ({ data, file }) => {
     try {
-      let { filename } = file;
-
-      let Cloudinary = await uploadOnCloudinary(filename);
+      let imageUrl = 'https://ednora-web.vercel.app/logo.png';
+      if (file?.filename) {
+        const Cloudinary = await uploadOnCloudinary(file.filename);
+        imageUrl = Cloudinary?.url || imageUrl;
+      }
 
       let Created_Testimonial = await Testimonial.create({
         name: data.name,
         email: data.email,
-        image: Cloudinary?.url,
+        image: imageUrl,
         message: data.message,
         job_Role: data.job_Role,
         star: data.star,

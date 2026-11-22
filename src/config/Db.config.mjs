@@ -16,7 +16,7 @@ const connectToDatabase = async () => {
     lolcat.options.colors = true;
 
     await mongoose.connect(connectionString, {
-      serverSelectionTimeoutMS: 2000,
+      serverSelectionTimeoutMS: 10000,
     });
     lolcat.fromString('Connected to Db!');
   } catch {

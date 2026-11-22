@@ -1,9 +1,6 @@
 import { uploadOnCloudinary } from '../../../utils/Cloudinary.mjs';
 import AdmissionSchema from './Admission.model.mjs';
-import AuthUtils from '../Auth/Auth.utils.mjs';
-import courseConstant from '../Course/course.constant.mjs';
 import courseUtils from '../Course/course.utils.mjs';
-import StatusConstant from '../Status/Status.constant.mjs';
 import StatusCodeConstant from '../../../constant/StatusCode.constant.mjs';
 import StatusService from '../Status/Status.service.mjs';
 import AdmissionConstant from './Admission.constant.mjs';
@@ -206,11 +203,11 @@ class AdmissionController {
         });
 
         if (envConstant.GMAIL_User && envConstant.GMAIL_Password) {
-          createTransport().sendMail({
-            date: new Date().toISOString(),
-            from: envConstant.GMAIL_User,
+          await createTransport().sendMail({
+            from: `"Eduvanta Admissions" <${envConstant.GMAIL_User}>`,
             to: normalizedData.email,
-            subject: 'Eduvanta Online Admission Application Confirmation',
+            subject: 'Application received | Eduvanta',
+            text: `Hello ${normalizedData.firstName}, we received your ${find_course.courseName} application. Your reference is ${uniqueId}. The application is awaiting review.`,
             html: emailTemplate,
           });
         }
@@ -251,11 +248,11 @@ class AdmissionController {
         studentId,
       });
 
-      createTransport().sendMail({
-        date: new Date().toISOString(),
-        from: envConstant.GMAIL_User,
+      await createTransport().sendMail({
+        from: `"Eduvanta Admissions" <${envConstant.GMAIL_User}>`,
         to: email,
-        subject: 'Testing Admission Email',
+        subject: 'Application received | Eduvanta',
+        text: `Hello ${name}, we received your application. Reference: ${studentId}.`,
         html: emailTemplate,
       });
 

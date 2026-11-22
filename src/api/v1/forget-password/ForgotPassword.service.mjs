@@ -7,7 +7,15 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import envConstant from '../../../constant/env.constant.mjs';
-import { console } from 'inspector';
+
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\u0027': '&#39;',
+  })[character]);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,9 +26,12 @@ class ForgotPasswordService {
     const user = await AuthenticationSchema.findOne({ email: email });
 
     if (!user) {
-      // To prevent user enumeration, we return a success message even if the user doesn't exist.
-      // The email will simply not be sent, and the process stops here silently.
-      throw Error(ForgotPasswordConstant.USER_NOT_FOUND);
+      // Keep the response indistinguishable from a successful request to avoid
+      // exposing whether an account exists for a given email address.
+      return {
+        success: true,
+        message: ForgotPasswordConstant.OTP_SENT_SUCCESS,
+      };
     }
 
     // Generate OTP
@@ -59,9 +70,10 @@ class ForgotPasswordService {
     const htmlTemplate = this.getForgotPasswordTemplate(email, userName, otp);
 
     const mailOptions = {
-      from: `"MERN Coding School" <${envConstant.GMAIL_User}>`,
+      from: `"Eduvanta Security" <${envConstant.GMAIL_User}>`,
       to: email,
-      subject: 'Password Reset OTP - MERN Coding School',
+      subject: 'Your password reset code | Eduvanta',
+      text: `Hello ${userName || 'there'}, your Eduvanta password reset code is ${otp}. It expires in 10 minutes. If you did not request this, ignore this message.`,
       html: htmlTemplate,
     };
 
@@ -77,7 +89,6 @@ class ForgotPasswordService {
   async validateOTPAndResetPassword(email, otp, newPassword) {
     // Check if user exists
     const user = await AuthenticationSchema.findOne({ email: email });
-    console.log('User found:', user);
     if (!user) {
       throw new Error(ForgotPasswordConstant.USER_NOT_FOUND);
     }
@@ -97,7 +108,6 @@ class ForgotPasswordService {
 
     // Verify OTP
     const isOTPValid = await bcrypt.compare(otp, otpRecord.otp);
-    console.log('OTP Valid:', isOTPValid);
     if (!isOTPValid) {
       throw new Error(ForgotPasswordConstant.OTP_INVALID);
     }
@@ -132,9 +142,9 @@ class ForgotPasswordService {
     const htmlTemplate = fs.readFileSync(templatePath, 'utf8');
 
     const processedTemplate = htmlTemplate
-      .replace(/{{userName}}/g, userName)
-      .replace(/{{otp}}/g, otp)
-      .replace(/{{userEmail}}/g, email);
+      .replace(/{{userName}}/g, escapeHtml(userName || 'there'))
+      .replace(/{{otp}}/g, escapeHtml(otp))
+      .replace(/{{userEmail}}/g, escapeHtml(email));
 
     return processedTemplate;
   }

@@ -9,6 +9,7 @@ import AuthService from '../Auth/Auth.service.mjs';
 import AuthConstant from '../Auth/Auth.constant.mjs';
 import { Update_Status_Validation } from './status.validator.mjs';
 import StudentConstant from '../Student/Student.constant.mjs';
+import Update_Status_template from '../../../template/email/update.template.js';
 
 class Status_Controller {
   Find_Student_Status = async (req, res) => {
@@ -35,13 +36,11 @@ class Status_Controller {
 
   send_StatusTest_Email = async (req, res) => {
     try {
-      let { recipientEmail, studentName, studentPassword } = req.body;
-      console.log('req.body', req.body);
+      let { recipientEmail, studentName } = req.body;
 
       await StatusService.sendReviewMail({
         recipientEmail: recipientEmail,
         studentName: studentName,
-        studentPassword: studentPassword,
       });
 
       SendResponse.success(
@@ -104,12 +103,30 @@ class Status_Controller {
           throw new Error(AuthConstant.USER_NOT_CREATED);
         }
 
-        // Send admission confirmation email with login details
-        await StatusService.sendReviewMail({
-          recipientEmail: find_Student.student.email[0],
-          studentName: find_Student.student.firstName,
-          studentPassword: password,
-        });
+        // Do not email credentials; the student sets their password through OTP reset.
+        try {
+          await StatusService.sendReviewMail({
+            recipientEmail: find_Student.student.email[0],
+            studentName: find_Student.student.firstName,
+          });
+        } catch (emailError) {
+          console.warn('[Status] Admission approved, but approval email failed:', emailError.message);
+        }
+      } else {
+        const recipientEmail = find_Student.student.email?.[0];
+        if (recipientEmail) {
+          try {
+            await Update_Status_template({
+              firstName: find_Student.student.firstName,
+              lastName: find_Student.student.lastName,
+              uniqueId,
+              message: `${applicationStatus}: ${message}`,
+              email: recipientEmail,
+            });
+          } catch (emailError) {
+            console.warn('[Status] Status updated, but notification email failed:', emailError.message);
+          }
+        }
       }
 
       SendResponse.success(

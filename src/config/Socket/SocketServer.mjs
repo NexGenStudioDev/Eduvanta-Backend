@@ -31,7 +31,7 @@ const io = new Server(httpServer, {
   allowEIO3: true,
 });
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const Start_App = async () => {
   try {

@@ -1,92 +1,32 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Admission Confirmation - Eduvanta</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        background: #f7f7f7;
-        margin: 0;
-        padding: 0;
-      }
-      .container {
-        background: #fff;
-        max-width: 600px;
-        margin: 40px auto;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
-        padding: 32px;
-      }
-      .header {
-        background: #003366;
-        color: #fff;
-        padding: 16px 0;
-        border-radius: 8px 8px 0 0;
-        text-align: center;
-      }
-      .content {
-        padding: 24px 0;
-      }
-      .footer {
-        color: #888;
-        font-size: 13px;
-        text-align: center;
-        margin-top: 32px;
-      }
-      .highlight {
-        color: #003366;
-        font-weight: bold;
-      }
-      .student-photo {
-        display: block;
-        margin: 0 auto 16px auto;
-        border-radius: 50%;
-        width: 100px;
-        height: 100px;
-        object-fit: cover;
-        border: 2px solid #003366;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Application received | Eduvanta</title>
   </head>
-  <body>
-    <div class="container">
-      <div class="header">
-        <h2>Eduvanta</h2>
-      </div>
-      <div class="content">
-        <img
-          src="https://img.freepik.com/free-vector/young-man-glasses-hoodie_1308-174658.jpg"
-          alt="Student Photo"
-          class="student-photo"
-        />
-        <p>Dear <span class="highlight">{{studentName}}</span>,</p>
-        <p>
-          Congratulations! We are pleased to inform you that your admission to
-          <span class="highlight">{{courseName}}</span> at Eduvanta has
-          been <b>successfully confirmed</b>.
-        </p>
-        <p><b>Admission Details:</b></p>
-        <ul>
-          <li><b>Student ID:</b> {{studentId}}</li>
-          <li><b>Course:</b> {{courseName}}</li>
-          <li><b>Semester:</b> {{semester}}</li>
-          <li><b>Admission Date:</b> {{admissionDate}}</li>
-        </ul>
-        <p>
-          We have received your admission request for the
-          <span class="highlight">{{courseName}}</span> course, Semester
-          <span class="highlight">{{semester}}</span>. We welcome you to Eduvanta
-          and look forward to your academic journey with us!
-        </p>
-        <p>
-          If you have any questions, feel free to contact our admissions office.
-        </p>
-        <p>Best regards,<br />Eduvanta Admissions Team</p>
-      </div>
-      <div class="footer">
-        &copy; {{year}} Eduvanta. All rights reserved.
-      </div>
-    </div>
+  <body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px;background:#f1f5f9">
+      <tr><td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden">
+          <tr><td style="padding:28px 32px;background:#10243f;color:#fff">
+            <div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#9de8ee;font-weight:bold">Eduvanta</div>
+            <h1 style="font-size:24px;margin:12px 0 0">We received your application</h1>
+          </td></tr>
+          <tr><td style="padding:32px">
+            <p style="font-size:16px;line-height:1.6;margin:0 0 12px">Hello {{studentName}},</p>
+            <p style="font-size:14px;line-height:1.7;color:#526174;margin:0 0 24px">Thank you for applying to Eduvanta. Your application has been recorded and is awaiting review. This email confirms submission; it is not an admission decision.</p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px">
+              <tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Application reference</td><td style="padding:13px 16px;text-align:right;font-weight:bold;border-bottom:1px solid #e2e8f0">{{studentId}}</td></tr>
+              <tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Program</td><td style="padding:13px 16px;text-align:right;font-weight:bold;border-bottom:1px solid #e2e8f0">{{courseName}}</td></tr>
+              <tr><td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0">Requested semester</td><td style="padding:13px 16px;text-align:right;font-weight:bold;border-bottom:1px solid #e2e8f0">{{semester}}</td></tr>
+              <tr><td style="padding:13px 16px;color:#64748b">Submitted</td><td style="padding:13px 16px;text-align:right;font-weight:bold">{{admissionDate}}</td></tr>
+            </table>
+            <p style="font-size:13px;line-height:1.7;color:#64748b;margin:24px 0 0">Keep your application reference for status enquiries. We will contact you if further information is needed.</p>
+          </td></tr>
+          <tr><td style="padding:20px 32px;background:#f8fafc;color:#7b8798;font-size:12px">© {{year}} Eduvanta · Automated application confirmation</td></tr>
+        </table>
+      </td></tr>
+    </table>
   </body>
 </html>

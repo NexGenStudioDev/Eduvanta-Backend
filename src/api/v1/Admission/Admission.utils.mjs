@@ -2,6 +2,15 @@ import Admission from './Admission.model.mjs';
 import path from 'path';
 import fs from 'fs';
 
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\u0027': '&#39;',
+  })[character]);
+
 class Admission_Utils {
   FIND_NUMBER_OF_ADMISSION = async () => {
     try {
@@ -23,7 +32,6 @@ class Admission_Utils {
     semester,
     admissionDate,
     studentId,
-    ImageUrl,
   }) => {
     if (!name || !courseName || !semester || !admissionDate || !studentId) {
       throw new Error('Missing required fields for email template');
@@ -41,16 +49,22 @@ class Admission_Utils {
 
     AdmissionTemplate = fs.readFileSync(FilePath, 'utf8');
 
-    AdmissionTemplate = AdmissionTemplate.replace(
-      /{{year}}/g,
-      new Date().getFullYear()
-    )
-      .replace(/{{studentImageUrl}}/g, ImageUrl)
-      .replace(/{{studentName}}/g, name)
-      .replace(/{{courseName}}/g, courseName)
-      .replace(/{{semester}}/g, semester)
-      .replace(/{{admissionDate}}/g, admissionDate)
-      .replace(/{{studentId}}/g, studentId);
+    const values = {
+      year: new Date().getFullYear(),
+      studentName: name,
+      courseName,
+      semester,
+      admissionDate: new Date(admissionDate).toLocaleDateString('en-IN', {
+        dateStyle: 'medium',
+      }),
+      studentId,
+    };
+    for (const [key, value] of Object.entries(values)) {
+      AdmissionTemplate = AdmissionTemplate.replace(
+        new RegExp(`{{${key}}}`, 'g'),
+        escapeHtml(value)
+      );
+    }
 
     return AdmissionTemplate;
   };

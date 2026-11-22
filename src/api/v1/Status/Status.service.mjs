@@ -51,27 +51,24 @@ class Status_Service {
     }
   };
 
-  sendReviewMail = async ({ recipientEmail, studentName, studentPassword }) => {
+  sendReviewMail = async ({ recipientEmail, studentName }) => {
     try {
       let emailTemplate = await StatusUtils.Status_Template({
         studentName: studentName,
         studentEmail: recipientEmail,
-        studentPassword: studentPassword,
       });
 
       if (!emailTemplate) {
         throw new Error('Email template not found');
       }
 
-      createTransport().sendMail({
-        date: new Date().getDate().toString(),
-        from: envConstant.GMAIL_User,
+      return await createTransport().sendMail({
+        from: `"Eduvanta Admissions" <${envConstant.GMAIL_User}>`,
         to: recipientEmail,
-        subject: 'Testing Admission Email',
+        subject: 'Admission approved | Eduvanta',
+        text: `Hello ${studentName}, your admission has been approved. Sign in using ${recipientEmail} and use Forgot password to set your password. https://ednora-web.vercel.app/login`,
         html: emailTemplate,
       });
-
-      return emailTemplate;
     } catch (error) {
       throw Error(error.message);
     }

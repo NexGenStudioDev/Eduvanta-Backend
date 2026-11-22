@@ -3,7 +3,7 @@ import express from 'express';
 import app from './routes/app.mjs';
 import path from 'path';
 import cookieParser from 'cookie-parser';
-import rabbitMQService from './service/rabbitmq.service.mjs';
+import mongoose from 'mongoose';
 import SocketEvent from './config/Socket/SocketEvent.mjs';
 import Socket_Middleware from './config/Socket/SocketMiddleWare.mjs';
 
@@ -11,11 +11,12 @@ app.use(cookieParser());
 
 // System health probe
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'healthy',
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({
+    status: ready ? 'healthy' : 'starting',
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
-    services: { rabbitmq: rabbitMQService.getStats().mode },
   });
 });
 
@@ -25,7 +26,7 @@ app.get('/', (req, res) => {
       name: 'Eduvanta Backend API Engine',
       tagline: 'Where Knowledge Finds Its Future.',
       status: 'online',
-      port: 3000,
+      port: Number(process.env.PORT) || 3000,
       timestamp: new Date().toISOString(),
     });
   

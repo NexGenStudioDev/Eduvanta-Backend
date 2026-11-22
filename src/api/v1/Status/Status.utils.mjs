@@ -3,6 +3,15 @@ import status from './Status.model.mjs';
 import fs from 'fs';
 import path from 'path';
 
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\u0027': '&#39;',
+  })[character]);
+
 class Status_Utility {
   FIND_STATUS_BY_STUDENT_ID = async (student_id) => {
     let Student = await Admission.findOne({ uniqueId: student_id });
@@ -12,7 +21,7 @@ class Status_Utility {
     return status.findOne({ student_id: Student._id });
   };
 
-  Status_Template = async ({ studentName, studentEmail, studentPassword }) => {
+  Status_Template = async ({ studentName, studentEmail }) => {
     try {
       let FilePath = path.join(
         path.resolve(),
@@ -28,13 +37,17 @@ class Status_Utility {
 
       let SendMailTemplate = fs.readFileSync(FilePath, 'utf8');
 
-      SendMailTemplate = SendMailTemplate.replace(
-        /{{studentName}}/g,
-        studentName
-      )
-        .replace(/{{studentEmail}}/g, studentEmail)
-        .replace(/{{studentPassword}}/g, studentPassword)
-        .replace(/{{year}}/g, new Date().getFullYear());
+      const values = {
+        studentName,
+        studentEmail,
+        year: new Date().getFullYear(),
+      };
+      for (const [key, value] of Object.entries(values)) {
+        SendMailTemplate = SendMailTemplate.replace(
+          new RegExp(`{{${key}}}`, 'g'),
+          escapeHtml(value)
+        );
+      }
 
       return SendMailTemplate;
     } catch (error) {

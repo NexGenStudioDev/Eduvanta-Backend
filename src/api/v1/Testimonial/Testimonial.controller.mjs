@@ -28,7 +28,7 @@ class Testimonial_Controller {
           file,
         });
 
-        SendResponse.success(
+        return SendResponse.success(
           res,
           StatusCodeConstant.CREATED,
           'Testimonial created successfully',
