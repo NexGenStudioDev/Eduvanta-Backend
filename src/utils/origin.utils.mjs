@@ -1,8 +1,9 @@
 import envConstant from '../constant/env.constant.mjs';
 
-export const DEFAULT_FALLBACK_ORIGIN = 'https://growrichmindset.in';
+export const DEFAULT_FALLBACK_ORIGIN = 'https://eduvanta.abhishek-nexgen.xyz';
 
 export const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
+  'https://eduvanta.abhishek-nexgen.xyz',
   'https://growrichmindset.in',
   'https://www.growrichmindset.in',
   'tauri://localhost',
