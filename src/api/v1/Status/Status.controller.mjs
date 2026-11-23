@@ -6,10 +6,10 @@ import StatusUtils from './Status.utils.mjs';
 import StudentUtils from '../Student/Student.utils.mjs';
 import StatusService from './Status.service.mjs';
 import AuthService from '../Auth/Auth.service.mjs';
-import AuthConstant from '../Auth/Auth.constant.mjs';
 import { Update_Status_Validation } from './status.validator.mjs';
 import StudentConstant from '../Student/Student.constant.mjs';
 import Update_Status_template from '../../../template/email/update.template.js';
+import AuthenticationSchema from '../Auth/Auth.model.mjs';
 
 class Status_Controller {
   Find_Student_Status = async (req, res) => {
@@ -75,7 +75,11 @@ class Status_Controller {
       });
 
       if (validate.error) {
-        throw new Error(validate.error.message);
+        return SendResponse.error(
+          res,
+          StatusCodeConstant.BAD_REQUEST,
+          validate.error.message
+        );
       }
 
       let Updated_Student_Status = await StatusService.Update_Status({
@@ -84,36 +88,52 @@ class Status_Controller {
         applicationStatus: applicationStatus,
       });
 
+      const studentEmailValue = find_Student.student?.email;
+      const recipientEmail = (
+        Array.isArray(studentEmailValue) ? studentEmailValue[0] : studentEmailValue
+      )?.trim().toLowerCase();
+
       if (applicationStatus === 'Approved') {
-        // Generate a more secure password
-        const password = 'Ednora@' + crypto.randomBytes(8).toString('hex');
-
-        let Sign_Up_new_Student = await AuthService.CreateUser({
-          name:
-            find_Student.student.firstName +
-            ' ' +
-            find_Student.student.lastName,
-          email: find_Student.student.email[0],
-          picture: find_Student.student.avtar,
-          role: 'student',
-          password: password,
-        });
-
-        if (!Sign_Up_new_Student) {
-          throw new Error(AuthConstant.USER_NOT_CREATED);
+        if (recipientEmail) {
+          // Approval is idempotent: an existing student login must not make
+          // the application status update fail or have its password reset.
+          try {
+            const existingAccount = await AuthenticationSchema.findOne({
+              email: recipientEmail,
+            });
+            if (!existingAccount) {
+              await AuthService.CreateUser({
+                name: `${find_Student.student.firstName} ${find_Student.student.lastName}`,
+                email: recipientEmail,
+                picture: find_Student.student.avtar,
+                role: 'student',
+                password: `Eduvanta@${crypto.randomBytes(10).toString('hex')}`,
+              });
+            }
+          } catch (accountError) {
+            // A concurrent approval may create the account after the lookup.
+            // The unique email index protects it; status approval remains valid.
+            if (accountError.code !== 11000 && accountError.status !== 409) {
+              console.warn(
+                '[Status] Admission approved, but student account setup failed:',
+                accountError.message
+              );
+            }
+          }
         }
 
         // Do not email credentials; the student sets their password through OTP reset.
-        try {
-          await StatusService.sendReviewMail({
-            recipientEmail: find_Student.student.email[0],
-            studentName: find_Student.student.firstName,
-          });
-        } catch (emailError) {
-          console.warn('[Status] Admission approved, but approval email failed:', emailError.message);
+        if (recipientEmail) {
+          try {
+            await StatusService.sendReviewMail({
+              recipientEmail,
+              studentName: find_Student.student.firstName,
+            });
+          } catch (emailError) {
+            console.warn('[Status] Admission approved, but approval email failed:', emailError.message);
+          }
         }
       } else {
-        const recipientEmail = find_Student.student.email?.[0];
         if (recipientEmail) {
           try {
             await Update_Status_template({

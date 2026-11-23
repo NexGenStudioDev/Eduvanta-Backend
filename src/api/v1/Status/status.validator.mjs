@@ -1,7 +1,7 @@
 import joi from 'joi';
 
 export let Update_Status_Validation = joi.object({
-  message: joi.string().required().min(3).max(100).messages({
+  message: joi.string().required().min(5).max(1000).messages({
     'string.base': 'Message should be a type of text',
     'string.empty': 'Message cannot be an empty field',
     'string.min': 'Message should have a minimum length of {#limit}',

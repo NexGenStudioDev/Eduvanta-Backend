@@ -11,7 +11,7 @@ let student_Admission_Status = new Schema({
     type: String,
     default: 'Your application is being processed',
     min: [5, 'min 5 characters is Required'],
-    max: [100, 'max 100 characters is Required'],
+    max: [1000, 'max 1000 characters is Required'],
     required: true,
   },
 

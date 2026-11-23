@@ -47,7 +47,11 @@ class AuthController {
         token: HashEmail,
       });
     } catch (error) {
-      SendResponse.error(res, 500, error.message || 'Error creating admin');
+      SendResponse.error(
+        res,
+        error.status || StatusCodeConstant.INTERNAL_SERVER_ERROR,
+        error.message || 'Error creating admin'
+      );
     }
   }
 

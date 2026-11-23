@@ -15,7 +15,7 @@ class Status_Service {
         throw new Error(StudentConst.STUDENT_NOT_FOUND);
       }
 
-      let Update_Status = await status.findOneAndUpdate(
+      const updatedStatus = await status.findOneAndUpdate(
         { student_id: Find_Student._id.toString() },
         {
           $set: {
@@ -23,13 +23,17 @@ class Status_Service {
             applicationStatus: applicationStatus,
           },
         },
-        { new: true }
+        { new: true, upsert: true, setDefaultsOnInsert: true }
       );
 
-      if (!Update_Status) {
+      if (!updatedStatus) {
         throw new Error(StatusConstant.STATUS_NOT_UPDATED);
       }
-      return Update_Status;
+
+      Find_Student.isAdmitted = applicationStatus === 'Approved';
+      await Find_Student.save();
+
+      return updatedStatus;
     } catch (error) {
       throw new Error(error.message);
     }

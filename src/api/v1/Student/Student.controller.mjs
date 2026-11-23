@@ -48,7 +48,13 @@ class Student_Controller {
       const { uniqueId } = req.query;
 
       let findStudentById = await StudentUtils.FindStudent(uniqueId);
-      const safeStudent = findStudentById.toObject();
+      const safeStudent =
+        typeof findStudentById.toObject === 'function'
+          ? findStudentById.toObject()
+          : {
+              ...findStudentById,
+              student: { ...findStudentById.student },
+            };
       const maskEmail = (value) => {
         const email = Array.isArray(value) ? value[0] : value;
         if (typeof email !== 'string' || !email.includes('@')) return undefined;

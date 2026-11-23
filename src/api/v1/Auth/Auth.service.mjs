@@ -4,10 +4,29 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import envConstant from '../../../constant/env.constant.mjs';
 
+const isDuplicateKeyError = (error) => error?.code === 11000;
+
+const duplicateEmailError = () => {
+  const error = new Error('An account with this email address already exists');
+  error.status = 409;
+  return error;
+};
+
 class AuthService {
   async CreateUser({ name, email, password, role, picture }) {
     try {
       const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail) {
+        throw new Error('Email is required');
+      }
+
+      // Give the caller a useful response for the common case. The unique
+      // Mongo index below remains the source of truth for concurrent requests.
+      const existingUser = await AuthenticationSchema.findOne({ email: cleanEmail });
+      if (existingUser) {
+        throw duplicateEmailError();
+      }
+
       const Authentication_Instance = new AuthenticationSchema();
       let HashPassword = null;
       try {
@@ -48,6 +67,12 @@ class AuthService {
 
       return { CreatedUser, HashEmail };
     } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        throw duplicateEmailError();
+      }
+      if (error.status) {
+        throw error;
+      }
       throw new Error(error.message);
     }
   }
@@ -113,6 +138,9 @@ class AuthService {
         createdAt: adminUser.createdAt,
       };
     } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        throw duplicateEmailError();
+      }
       throw new Error(error.message || 'Failed to create administrator');
     }
   }

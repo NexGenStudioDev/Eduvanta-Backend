@@ -1,10 +1,40 @@
 import mongoose from 'mongoose';
 import Admission from '../Admission/Admission.model.mjs';
+import AdmissionStatus from '../Status/Status.model.mjs';
 import courseConstant from '../Course/course.constant.mjs';
 import courseModel from '../Course/course.model.mjs';
 import rabbitMQService from '../../../service/rabbitmq.service.mjs';
 
 class Student_Utils {
+  attachApplicationStatuses = async (students) => {
+    if (!students.length) return [];
+
+    const statusRecords = await AdmissionStatus.find({
+      student_id: { $in: students.map((student) => student._id) },
+    })
+      .select('student_id message applicationStatus')
+      .lean();
+    const statusesByStudentId = new Map(
+      statusRecords.map((record) => [String(record.student_id), record])
+    );
+
+    return students.map((studentDocument) => {
+      const student =
+        typeof studentDocument.toObject === 'function'
+          ? studentDocument.toObject()
+          : studentDocument;
+      const application = statusesByStudentId.get(String(student._id));
+
+      return {
+        ...student,
+        applicationStatus:
+          application?.applicationStatus ||
+          (student.isAdmitted ? 'Approved' : 'Pending'),
+        statusMessage: application?.message || 'Your application is being processed',
+      };
+    });
+  };
+
   FindByStudentId = async (studentId) => {
     return Admission.findOne({ uniqueId: studentId });
   };
@@ -24,7 +54,8 @@ class Student_Utils {
     if (!student) {
       throw new Error('Student not found');
     }
-    return student;
+    const [studentWithStatus] = await this.attachApplicationStatuses([student]);
+    return studentWithStatus;
   };
 
   FindStudentBySemesterAndCourse = async ({
@@ -49,13 +80,11 @@ class Student_Utils {
         skip: (PerPage - 1) * (Limit || 50),
       };
 
-      let a = Admission.find(query, null, options).select(
+      const students = await Admission.find(query, null, options).select(
         'uniqueId student.firstName student.lastName student.middleName student.email  student.avtar student.contactNumber student.dateOfBirth fee.amount_paid  isAdmitted'
-      );
+      ).exec();
 
-      return a.exec().then((students) => {
-        return students;
-      });
+      return this.attachApplicationStatuses(students);
     } catch (error) {
       console.error('Error finding students by semester and course:', error);
       throw new Error(
