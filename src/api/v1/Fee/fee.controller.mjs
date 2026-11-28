@@ -19,13 +19,38 @@ const FeeController = {
       const uniqueId = req.query.uniqueId;
       if (!uniqueId) throw new Error(Payment_Constant.UNIQE_ID_NOT_FOUND);
 
-      const Student_Info = await feeUtils.Find_Fee_By_StudentId(uniqueId);
+      const Student_Info_Doc = await feeUtils.Find_Fee_By_StudentId(uniqueId);
+      if (!Student_Info_Doc) {
+        return SendResponse.error(
+          res,
+          StatusCodeConstant.NOT_FOUND,
+          StudentConstant.STUDENT_NOT_FOUND
+        );
+      }
+
+      const Student_Info =
+        typeof Student_Info_Doc.toObject === 'function'
+          ? Student_Info_Doc.toObject()
+          : { ...Student_Info_Doc };
+
+      if (!Student_Info.course && Student_Info.course_Id) {
+        const courseDoc = await Course.findById(Student_Info.course_Id)
+          .select('courseName')
+          .lean();
+        if (courseDoc?.courseName) {
+          Student_Info.course = courseDoc.courseName;
+        }
+      }
+
+      const transactions = await Fee.find({ uniqueId })
+        .sort({ paymentDate: -1 })
+        .lean();
 
       SendResponse.success(
         res,
         StatusCodeConstant.SUCCESS,
         Payment_Constant.FETCH_PAYMENT_INFO_SUCCESS,
-        { Student_Info }
+        { Student_Info, transactions }
       );
     } catch (error) {
       SendResponse.error(
