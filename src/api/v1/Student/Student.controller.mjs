@@ -86,6 +86,33 @@ class Student_Controller {
     }
   };
 
+  FindAdminStudentByUniqueId = async (req, res) => {
+    try {
+      const { uniqueId } = req.query;
+      if (!uniqueId || !String(uniqueId).trim()) {
+        return SendResponse.error(
+          res,
+          StatusCodeConstant.BAD_REQUEST,
+          StudentConstant.UNIQUE_ID_NOT_FOUND
+        );
+      }
+
+      const student = await StudentUtils.FindAdminStudent(String(uniqueId).trim());
+      return SendResponse.success(
+        res,
+        StatusCodeConstant.SUCCESS,
+        StudentConstant.STUDENT_FOUND,
+        student
+      );
+    } catch (error) {
+      return SendResponse.error(
+        res,
+        StatusCodeConstant.NOT_FOUND,
+        error.message || 'Student not found'
+      );
+    }
+  };
+
   async Get_BILLING_INVOICE(req, res) {
     try {
       const { uniqueId } = req.query;

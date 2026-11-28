@@ -15,6 +15,11 @@ router.get(
   StudentController.FindStudentIdByUniqueId
 );
 router.get(
+  '/v1/Student/Admin/FindByUniqueId',
+  AuthMiddleware.Admin,
+  StudentController.FindAdminStudentByUniqueId
+);
+router.get(
   '/v1/Student/validate/:uniqueId',
   StudentController.validateUniqueId
 );

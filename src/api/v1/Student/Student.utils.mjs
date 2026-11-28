@@ -58,6 +58,31 @@ class Student_Utils {
     return studentWithStatus;
   };
 
+  FindAdminStudent = async (uniqueId) => {
+    const query = mongoose.Types.ObjectId.isValid(uniqueId)
+      ? { $or: [{ uniqueId }, { _id: uniqueId }] }
+      : { uniqueId };
+
+    const student = await Admission.findOne(query);
+    if (!student) {
+      throw new Error('Student not found');
+    }
+
+    const [studentWithStatus] = await this.attachApplicationStatuses([student]);
+
+    if (!studentWithStatus.course && studentWithStatus.course_Id) {
+      const courseDoc = await courseModel
+        .findById(studentWithStatus.course_Id)
+        .select('courseName')
+        .lean();
+      if (courseDoc?.courseName) {
+        studentWithStatus.course = courseDoc.courseName;
+      }
+    }
+
+    return studentWithStatus;
+  };
+
   FindStudentBySemesterAndCourse = async ({
     semester,
     course,
