@@ -14,8 +14,15 @@ const escapeHtml = (value) =>
 class Admission_Utils {
   FIND_NUMBER_OF_ADMISSION = async () => {
     try {
-      let NUMBER_OF_ADMISSION = (await Admission.find({})).length;
-      return NUMBER_OF_ADMISSION;
+      return await Admission.countDocuments({ isAdmitted: true });
+    } catch (error) {
+      throw new Error(error.message);
+    }
+  };
+
+  FIND_TOTAL_APPLICATIONS = async () => {
+    try {
+      return await Admission.countDocuments({});
     } catch (error) {
       throw new Error(error.message);
     }

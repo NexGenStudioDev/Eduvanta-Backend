@@ -123,13 +123,16 @@ class Fee_Utils {
 
   TOTAL_FEE_PAID = async () => {
     try {
-      let TOTAL_ADMISSION = await Admission.find({});
+      const admissions = await Admission.find({}).select('fee.amount_paid').lean();
 
-      let Total_AMOUNT = 0;
-      for (let i = 0; i < TOTAL_ADMISSION.length; i++) {
-        Total_AMOUNT += TOTAL_ADMISSION[i].fee.amount_paid;
+      let totalAmount = 0;
+      for (const doc of admissions) {
+        const paid = Number(doc?.fee?.amount_paid || 0);
+        if (Number.isFinite(paid)) {
+          totalAmount += paid;
+        }
       }
-      return Total_AMOUNT;
+      return totalAmount;
     } catch (error) {
       throw new Error(error.message);
     }

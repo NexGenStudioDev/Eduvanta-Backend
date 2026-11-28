@@ -21,6 +21,7 @@ import forgotPasswordRouter from '../api/v1/forget-password/ForgotPassword.route
 import { Fee_Routes } from '../api/v1/Fee/fee.routes.mjs';
 import { TestimonialRouter } from '../api/v1/Testimonial/Testimonial.routes.mjs';
 import { QueueRouter } from '../api/v1/Queue/Queue.routes.mjs';
+import { DashBoard_Routes } from '../api/v1/Dashboard/Dashboard.routes.mjs';
 import { createCorsOptions, isOriginAllowed } from '../utils/origin.utils.mjs';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -161,7 +162,8 @@ app.use(
   TeacherRouter,
   StudentRouter,
   TestimonialRouter,
-  QueueRouter
+  QueueRouter,
+  DashBoard_Routes
 );
 
 // Mongoose / Database offline fallback middleware

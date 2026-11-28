@@ -42,8 +42,8 @@ app.use(
   express.static(path.join(path.resolve(), 'public', 'upload'))
 );
 
-io.on('connection', (socket) => SocketEvent(socket));
 io.use((socket, next) => Socket_Middleware(socket, next));
+io.on('connection', (socket) => SocketEvent(socket));
 
 app.use((err, req, res, next) => {
 
