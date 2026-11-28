@@ -13,15 +13,13 @@ const escapeNotificationHtml = (value) =>
   })[char]);
 
 const getNotificationPortalUrl = (value) => {
-  const fallback = "https://ednora-web.vercel.app";
+  const fallback = "https://growrichmindset.in";
 
   try {
     const url = new URL(value);
+    const allowedHosts = new Set(["growrichmindset.in", "www.growrichmindset.in", "ednora-web.vercel.app"]);
 
-    if (
-      url.protocol !== "https:" ||
-      url.hostname !== "ednora-web.vercel.app"
-    ) {
+    if (url.protocol !== "https:" || !allowedHosts.has(url.hostname)) {
       return fallback;
     }
 
@@ -37,32 +35,25 @@ export const generateNotificationEmail = ({
   title = "Institutional Announcement",
   message =
     "You have received an official notification from Eduvanta Administration.",
-  priority = "Normal",
   date = new Date().toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   }),
-  portalUrl = "https://ednora-web.vercel.app",
+  portalUrl = "https://growrichmindset.in",
 }) => {
   const name = escapeNotificationHtml(studentName);
   const id = escapeNotificationHtml(uniqueId);
   const safeTitle = escapeNotificationHtml(title);
-  const safeMessage = escapeNotificationHtml(message);
+  const safeMessage = escapeNotificationHtml(message).replace(/\r?\n/g, "<br />");
   const safeDate = escapeNotificationHtml(date);
-  const safePriority = escapeNotificationHtml(priority);
   const portal = getNotificationPortalUrl(portalUrl);
   const year = new Date().getFullYear();
 
-  const normalizedPriority = String(priority ?? "")
-    .trim()
-    .toLowerCase();
-
-  const isUrgent = ["urgent", "high"].includes(normalizedPriority);
-
-  const priorityColor = isUrgent ? "#A43D36" : "#9A7845";
-  const priorityBackground = isUrgent ? "#FFF3F1" : "#F5F0E6";
-  const priorityBorder = isUrgent ? "#E8C3BE" : "#E7D9BD";
+  const accentColor = "#12335D";
+  const badgeColor = "#9A7845";
+  const badgeBackground = "#F5F0E6";
+  const badgeBorder = "#E7D9BD";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -195,42 +186,22 @@ export const generateNotificationEmail = ({
               style="padding:32px 36px;background-color:#FAF8F3;">
 
               <span style="display:inline-block;padding:8px 12px;
-                background-color:${priorityBackground};
-                border:1px solid ${priorityBorder};
-                color:${priorityColor};
+                background-color:${badgeBackground};
+                border:1px solid ${badgeBorder};
+                color:${badgeColor};
                 font-size:10px;font-weight:bold;
                 letter-spacing:1.5px;text-transform:uppercase;">
-                ${isUrgent ? "PRIORITY NOTICE" : "INSTITUTIONAL NOTICE"}
+                OFFICIAL NOTICE
               </span>
 
               <h1 class="hero-title"
-                style="margin:20px 0 14px;
+                style="margin:20px 0 0;
                 font-family:Georgia,'Times New Roman',serif;
                 font-size:34px;line-height:1.2;font-weight:normal;
                 letter-spacing:-0.5px;color:#12335D;
                 overflow-wrap:anywhere;">
                 ${safeTitle}
               </h1>
-
-              <table role="presentation" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td valign="middle"
-                    style="padding-right:9px;font-size:11px;
-                    font-weight:bold;letter-spacing:1px;
-                    color:${priorityColor};">
-                    PRIORITY
-                  </td>
-
-                  <td valign="middle"
-                    style="padding:6px 10px;
-                    background-color:#FFFFFF;
-                    border:1px solid ${priorityBorder};
-                    font-size:11px;font-weight:bold;
-                    color:${priorityColor};">
-                    ${safePriority}
-                  </td>
-                </tr>
-              </table>
             </td>
           </tr>
 
@@ -247,31 +218,10 @@ export const generateNotificationEmail = ({
               <p style="margin:0 0 24px;
                 font-family:Georgia,'Times New Roman',serif;
                 font-size:15px;line-height:26px;color:#526D91;">
-                This is an official communication from Eduvanta
-                Administration. Please review the notification below
-                and take any necessary action.
+                ${safeMessage}
               </p>
 
-              <!-- Notification message card -->
-              <table role="presentation" width="100%"
-                style="width:100%;border:1px solid #E1E7EF;
-                border-left:4px solid ${priorityColor};">
-                <tr>
-                  <td bgcolor="#F8FAFC"
-                    style="padding:20px 22px;background-color:#F8FAFC;">
-
-                    <div style="margin-bottom:12px;
-                      font-size:10px;font-weight:bold;
-                      letter-spacing:1.6px;color:#6D83A2;">
-                      MESSAGE FROM EDUVANTA
-                    </div>
-
-                    <div style="font-family:Arial,Helvetica,sans-serif;
-                      font-size:14px;line-height:25px;color:#334863;
-                      white-space:pre-wrap;overflow-wrap:anywhere;">${safeMessage}</div>
-                  </td>
-                </tr>
-              </table>
+             
 
               <!-- Notification metadata -->
               <h2 style="margin:28px 0 12px;

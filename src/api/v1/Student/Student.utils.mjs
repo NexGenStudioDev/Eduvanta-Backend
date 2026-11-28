@@ -105,11 +105,13 @@ class Student_Utils {
         skip: (PerPage - 1) * (Limit || 50),
       };
 
-      const students = await Admission.find(query, null, options).select(
-        'uniqueId student.firstName student.lastName student.middleName student.email  student.avtar student.contactNumber student.dateOfBirth fee.amount_paid  isAdmitted'
-      ).exec();
+      const students = await Admission.find(query, null, options).exec();
 
-      return this.attachApplicationStatuses(students);
+      const studentsWithStatus = await this.attachApplicationStatuses(students);
+      return studentsWithStatus.map((stu) => ({
+        ...stu,
+        course: stu.course || Find_Course.courseName,
+      }));
     } catch (error) {
       console.error('Error finding students by semester and course:', error);
       throw new Error(

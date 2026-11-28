@@ -1,5 +1,7 @@
 import StatusCodeConstant from '../../../constant/StatusCode.constant.mjs';
 import SendResponse from '../../../utils/SendResponse.mjs';
+import AuthUtils from '../Auth/Auth.utils.mjs';
+import Authentication from '../Auth/Auth.model.mjs';
 import StudentConstant from './Student.constant.mjs';
 import StudentUtils from './Student.utils.mjs';
 import { studentSearchQuerySchema } from './Student.validate.mjs';
@@ -24,7 +26,12 @@ class Student_Controller {
       // Log the students found for debugging
 
       if (students.length === 0) {
-        throw new Error(StudentConstant.STUDENT_NOT_FOUND);
+        return SendResponse.success(
+          res,
+          StatusCodeConstant.SUCCESS,
+          'No students found',
+          []
+        );
       }
 
       SendResponse.success(
@@ -46,6 +53,28 @@ class Student_Controller {
   FindStudentIdByUniqueId = async (req, res) => {
     try {
       const { uniqueId } = req.query;
+
+      // Return full unmasked dossier when requested by an authenticated admin
+      try {
+        const token = AuthUtils.extractRawToken(req);
+        if (token) {
+          const email = await AuthUtils.DecodeToken(token);
+          const role = email ? await Authentication.checkRole(email) : null;
+          if (['admin', 'super admin', 'super_admin'].includes(role)) {
+            const fullStudent = await StudentUtils.FindAdminStudent(
+              String(uniqueId).trim()
+            );
+            return SendResponse.success(
+              res,
+              StatusCodeConstant.SUCCESS,
+              StudentConstant.STUDENT_FOUND,
+              fullStudent
+            );
+          }
+        }
+      } catch {
+        // Fall through to masked public lookup if token is invalid or non-admin
+      }
 
       let findStudentById = await StudentUtils.FindStudent(uniqueId);
       const safeStudent =
